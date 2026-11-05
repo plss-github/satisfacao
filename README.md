@@ -92,6 +92,10 @@ para o(s) solicitante(s), uma única vez por chamado.
   demais critérios (pergunta ativa, "uma pesquisa por chamado") continuam
   valendo normalmente. Sem nada marcado, nenhum chamado é excluído
   (comportamento igual ao de antes dessa funcionalidade existir).
+  Além dos critérios configuráveis, há uma regra **fixa**: chamados com
+  aprovação (validação) recusada nunca geram pesquisa, pois são fechados
+  automaticamente sem passar por atendimento (`global_validation` =
+  recusada).
   Implementado em `SurveySettings::ticketIsExcluded()`, chamado por
   `SurveyTicket::createForTicket()` antes de criar a pesquisa.
 

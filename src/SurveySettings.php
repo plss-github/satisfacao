@@ -4,6 +4,7 @@ namespace GlpiPlugin\Satisfacao;
 
 use CommonDBTM;
 use CommonITILActor;
+use CommonITILValidation;
 use Group_Ticket;
 use ITILSolution;
 use Session;
@@ -220,6 +221,13 @@ class SurveySettings extends CommonDBTM
      */
     public static function ticketIsExcluded(Ticket $ticket): bool
     {
+        // Regra fixa (independe de configuração da entidade): chamado com
+        // aprovação recusada é fechado automaticamente, sem ter passado
+        // por atendimento — não faz sentido pesquisar satisfação.
+        if ((int) ($ticket->fields['global_validation'] ?? 0) === CommonITILValidation::REFUSED) {
+            return true;
+        }
+
         $settings = self::getForEntity((int) $ticket->fields['entities_id']);
         if ($settings->isNewItem()) {
             return false;
