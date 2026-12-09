@@ -1,0 +1,343 @@
+# Pesquisa de Satisfação — modelo de tradução (idioma de origem: pt_BR)
+msgid ""
+msgstr ""
+"Project-Id-Version: satisfacao\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: ajax/answer.php:30 ajax/answer.php:131
+msgid "Esta pesquisa já foi respondida."
+msgstr ""
+
+#: ajax/answer.php:36
+msgid "O prazo para responder esta pesquisa expirou."
+msgstr ""
+
+#: ajax/answer.php:60
+msgid "A pergunta \"%s\" é obrigatória."
+msgstr ""
+
+#: ajax/answer.php:69
+msgid "A resposta da pergunta \"%s\" é inválida."
+msgstr ""
+
+#: ajax/answer.php:134
+msgid "Não foi possível salvar a resposta. Tente novamente."
+msgstr ""
+
+#: ajax/answer.php:139
+msgid "Obrigado por responder a pesquisa!"
+msgstr ""
+
+#: front/question.php:14
+msgid "Não existe um objeto \"pesquisa\" separado: todas as perguntas ativas cadastradas para a entidade de um chamado formam a pesquisa que aparece quando esse chamado é fechado. Para montar a pesquisa, basta cadastrar as perguntas abaixo."
+msgstr ""
+
+#: front/question.php:22
+msgid "Nova pergunta"
+msgstr ""
+
+#: front/result.php:9
+msgid "Resultados da pesquisa de satisfação"
+msgstr ""
+
+#: front/result.php:15
+msgid "Chamados pesquisados"
+msgstr ""
+
+#: front/settings.php:28
+msgid "Mensagens salvas."
+msgstr ""
+
+#: hook.php:188
+msgid "Marca como expiradas as pesquisas de satisfação vencidas."
+msgstr ""
+
+#: hook.php:364 hook.php:393
+msgid "Criado automaticamente pelo plugin Pesquisa de Satisfação."
+msgstr ""
+
+#: hook.php:374 hook.php:525 src/NotificationTargetTicket.php:26
+msgid "Pesquisa de satisfação disponível"
+msgstr ""
+
+#: hook.php:377 hook.php:381
+msgid "O chamado foi fechado e uma pesquisa de satisfação está disponível para resposta."
+msgstr ""
+
+#: hook.php:378 hook.php:382
+msgid "Acesse o chamado para responder"
+msgstr ""
+
+#: hook.php:524
+msgid "Pesquisa de satisfação respondida"
+msgstr ""
+
+#: src/Answer.php:25
+msgid "Resposta"
+msgid_plural "Respostas"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Menu.php:18
+msgid "Pesquisa de Satisfação"
+msgstr ""
+
+#: src/Menu.php:55 src/Menu.php:87
+msgid "Resultados"
+msgstr ""
+
+#: src/Question.php:25
+msgid "Pergunta da pesquisa"
+msgid_plural "Perguntas da pesquisa"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Question.php:62
+msgid "Nota (1 a 5)"
+msgstr ""
+
+#: src/Question.php:63
+msgid "Texto livre"
+msgstr ""
+
+#: src/Question.php:64
+msgid "Caixa de seleção (múltipla escolha)"
+msgstr ""
+
+#: src/Question.php:65
+msgid "Lista suspensa (escolha única)"
+msgstr ""
+
+#: src/Question.php:101
+msgid "Tipo de pergunta inválido."
+msgstr ""
+
+#: src/Question.php:158 src/Question.php:262
+msgid "Nome"
+msgstr ""
+
+#: src/Question.php:167 src/Question.php:273
+msgid "Tipo de campo"
+msgstr ""
+
+#: src/Question.php:176 src/Question.php:266
+msgid "Ativa"
+msgstr ""
+
+#: src/Question.php:184 src/Question.php:279
+msgid "Obrigatória"
+msgstr ""
+
+#: src/Question.php:192 src/Question.php:309
+msgid "Ordem de exibição"
+msgstr ""
+
+#: src/Question.php:200
+msgid "Última modificação"
+msgstr ""
+
+#: src/Question.php:286
+msgid "Opções (uma por linha, só para caixa de seleção e lista)"
+msgstr ""
+
+#: src/Question.php:287
+msgid "Cada linha vira uma opção selecionável. Vale só para os tipos \"Caixa de seleção\" e \"Lista suspensa\"."
+msgstr ""
+
+#: src/Question.php:297
+msgid "Opção que libera campo de comentário livre"
+msgstr ""
+
+#: src/Question.php:298
+msgid "Só pra caixa de seleção e lista. Cole aqui o texto exato de uma das opções acima (ex: \"OUTROS, por favor comente.\"); ao marcar/selecionar essa opção, aparece uma caixa de texto livre pro respondente comentar. Deixe em branco se nenhuma opção precisar disso."
+msgstr ""
+
+#: src/SurveySettings.php:26
+msgid "Configuração da pesquisa"
+msgid_plural "Configurações da pesquisa"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/SurveySettings.php:313
+msgid "Mensagens da entidade atual: %s. Para configurar outra entidade, troque a entidade ativa (seletor no topo da página) e volte aqui."
+msgstr ""
+
+#: src/SurveySettings.php:323
+msgid "Mensagens da pesquisa"
+msgstr ""
+
+#: src/SurveySettings.php:328
+msgid "Mensagem de cabeçalho"
+msgstr ""
+
+#: src/SurveySettings.php:329
+msgid "Aparece no topo da pesquisa, antes das perguntas. Deixe em branco pra não mostrar nada."
+msgstr ""
+
+#: src/SurveySettings.php:332
+msgid "Ex: Sua opinião é muito importante para melhorarmos nosso atendimento."
+msgstr ""
+
+#: src/SurveySettings.php:339
+msgid "Mensagem de agradecimento"
+msgstr ""
+
+#: src/SurveySettings.php:340
+msgid "Aparece depois que a pessoa responde a pesquisa. Deixe em branco pra usar a mensagem padrão (\"Respondida em ...\")."
+msgstr ""
+
+#: src/SurveySettings.php:343
+msgid "Ex: Obrigado por avaliar nosso atendimento!"
+msgstr ""
+
+#: src/SurveySettings.php:355
+msgid "Prazo de validade"
+msgstr ""
+
+#: src/SurveySettings.php:360
+msgid "Quantidade de dias disponível para resposta"
+msgstr ""
+
+#: src/SurveySettings.php:361
+msgid "Quantidade de dias, a partir do fechamento do chamado, em que a pesquisa fica disponível para o solicitante responder. Depois desse prazo, a pesquisa passa a exibir uma mensagem de expirada e não pode mais ser respondida. Deixe em 0 para não expirar."
+msgstr ""
+
+#: src/SurveySettings.php:381
+msgid "Não gerar pesquisa quando"
+msgstr ""
+
+#: src/SurveySettings.php:382
+msgid "Chamados que atendam a qualquer um dos critérios abaixo não recebem pesquisa de satisfação. Útil para chamados abertos por ferramentas de monitoramento/integrações. Deixe em branco pra não excluir nada."
+msgstr ""
+
+#: src/SurveySettings.php:388
+msgid "Origem da requisição"
+msgstr ""
+
+#: src/SurveySettings.php:403
+msgid "Categoria do chamado"
+msgstr ""
+
+#: src/SurveySettings.php:416
+msgid "Solicitante"
+msgstr ""
+
+#: src/SurveySettings.php:417
+msgid "Ex: conta técnica usada por uma ferramenta de monitoramento pra abrir chamados automaticamente."
+msgstr ""
+
+#: src/SurveySettings.php:431
+msgid "Grupo do solicitante"
+msgstr ""
+
+#: src/SurveySettings.php:443
+msgid "Tipo de solução"
+msgstr ""
+
+#: src/SurveySettings.php:444
+msgid "Ex: um tipo de solução \"Cancelado\" para chamados encerrados sem atendimento efetivo."
+msgstr ""
+
+#: src/SurveySettings.php:461
+msgid "Salvar"
+msgstr ""
+
+#: src/SurveyStats.php:113
+msgid "Pesquisas geradas"
+msgstr ""
+
+#: src/SurveyStats.php:114
+msgid "Pesquisas respondidas"
+msgstr ""
+
+#: src/SurveyStats.php:115
+msgid "Taxa de resposta"
+msgstr ""
+
+#: src/SurveyStats.php:116
+msgid "Nota média (perguntas do tipo nota)"
+msgstr ""
+
+#: src/SurveyStats.php:117
+msgid "Pesquisas expiradas (sem resposta)"
+msgstr ""
+
+#: src/SurveyTicket.php:35 src/SurveyTicket.php:324 src/SurveyTicket.php:367
+msgid "Pesquisa de satisfação"
+msgid_plural "Pesquisas de satisfação"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/SurveyTicket.php:179
+msgid "Marca como expiradas as pesquisas de satisfação vencidas"
+msgstr ""
+
+#: src/SurveyTicket.php:325
+msgid "Pesquisa"
+msgstr ""
+
+#: src/SurveyTicket.php:407
+msgid "Nenhuma pergunta configurada."
+msgstr ""
+
+#: src/SurveyTicket.php:414
+msgid "Esta pesquisa expirou em %s e não pode mais ser respondida."
+msgstr ""
+
+#: src/SurveyTicket.php:423
+msgid "Aguardando resposta do solicitante do chamado."
+msgstr ""
+
+#: src/SurveyTicket.php:438
+msgid "Disponível para resposta até %s."
+msgstr ""
+
+#: src/SurveyTicket.php:477
+msgctxt "button"
+msgid "Enviar"
+msgstr ""
+
+#: src/SurveyTicket.php:488
+msgid "Respondida em %s"
+msgstr ""
+
+#: src/SurveyTicket.php:557 src/SurveyTicket.php:598
+msgid "Comente aqui"
+msgstr ""
+
+#: src/SurveyTicket.php:584
+msgid "Selecione"
+msgstr ""
+
+#: src/SurveyTicket.php:656
+msgid "Data de fechamento do chamado"
+msgstr ""
+
+#: src/SurveyTicket.php:664
+msgid "Data de resposta"
+msgstr ""
+
+#: src/SurveyTicket.php:672
+msgid "Situação"
+msgstr ""
+
+#: src/SurveyTicket.php:684
+msgid "Respondido por"
+msgstr ""
+
+#: src/SurveyTicket.php:713 src/SurveyTicket.php:719 src/SurveyTicket.php:754
+msgid "Expirada"
+msgstr ""
+
+#: src/SurveyTicket.php:717 src/SurveyTicket.php:752
+msgid "Aguardando resposta"
+msgstr ""
+
+#: src/SurveyTicket.php:718 src/SurveyTicket.php:753
+msgid "Respondida"
+msgstr ""
+

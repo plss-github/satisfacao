@@ -1,0 +1,22 @@
+{#
+ # Cartões de indicadores da tela de resultados.
+ # `indicators`: lista de {icon, color, value, label}. O autoescape do
+ # Twig cobre o escape de saída.
+ #}
+<div class="row row-cards mb-4">
+    {% for indicator in indicators %}
+        <div class="col-6 col-md-4 col-xl">
+            <div class="card card-sm">
+                <div class="card-body d-flex align-items-center p-2">
+                    <span class="avatar avatar-rounded bg-{{ indicator.color }}-lt me-2">
+                        <i class="ti {{ indicator.icon }} fs-3"></i>
+                    </span>
+                    <div>
+                        <div class="fs-3 fw-bold lh-1">{{ indicator.value }}</div>
+                        <div class="text-muted small">{{ indicator.label }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+</div>

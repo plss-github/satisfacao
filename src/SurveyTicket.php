@@ -24,8 +24,11 @@ class SurveyTicket extends CommonDBTM
     public const STATUS_ANSWERED  = 2;
     public const STATUS_EXPIRED   = 3;
 
-    /** Máximo de pesquisas expiradas por execução da ação automática. */
+    /** Pesquisas expiradas por UPDATE em lote na ação automática. */
     public const CRON_BATCH_SIZE = 500;
+
+    /** Tempo máximo (segundos) de uma execução da ação automática. */
+    public const CRON_MAX_SECONDS = 30;
 
     public static function getTypeName($nb = 0)
     {
@@ -108,19 +111,56 @@ class SurveyTicket extends CommonDBTM
      */
     public function isExpired(): bool
     {
-        $status = (int) $this->fields['status'];
+        return self::isExpiredByValues($this->fields);
+    }
 
-        if ($status === self::STATUS_ANSWERED) {
-            return false;
-        }
+    /**
+     * Fragmento SQL (único ponto da regra) das pesquisas pendentes cujo
+     * prazo de validade já venceu mas que o cron ainda não marcou como
+     * expiradas. Usado pelo cron, pelos indicadores e pela view de BI.
+     *
+     * @param string $st Alias da tabela de pesquisas (`surveytickets`).
+     * @param string $ss Alias da tabela de configurações (`surveysettings`, LEFT JOIN).
+     *
+     * @return string
+     */
+    public static function getOverdueSql(string $st = 'st', string $ss = 'ss'): string
+    {
+        return sprintf(
+            '%1$s.status = %3$d AND COALESCE(%2$s.validity_days, 0) > 0'
+            . ' AND DATE_ADD(%1$s.date_begin, INTERVAL COALESCE(%2$s.validity_days, 0) DAY) < NOW()',
+            $st,
+            $ss,
+            self::STATUS_TO_ANSWER
+        );
+    }
 
-        if ($status === self::STATUS_EXPIRED) {
-            return true;
-        }
+    /**
+     * Critério `WHERE` (formato `$DB->request()`) das pesquisas pendentes
+     * vencidas ainda não processadas pelo cron.
+     *
+     * @return array
+     */
+    public static function getOverdueCriteria(string $st = 'st', string $ss = 'ss'): array
+    {
+        return [new \Glpi\DBAL\QueryExpression(self::getOverdueSql($st, $ss))];
+    }
 
-        $expiration = $this->getExpirationDate();
-
-        return $expiration !== null && strtotime($expiration) < time();
+    /**
+     * Critério `WHERE` das pesquisas expiradas: as já persistidas como
+     * `STATUS_EXPIRED` pelo cron mais as vencidas no intervalo até a
+     * próxima execução dele.
+     *
+     * @return array
+     */
+    public static function getExpiredCriteria(string $st = 'st', string $ss = 'ss'): array
+    {
+        return [
+            'OR' => [
+                [$st . '.status' => self::STATUS_EXPIRED],
+                self::getOverdueCriteria($st, $ss),
+            ],
+        ];
     }
 
     /**
@@ -160,37 +200,39 @@ class SurveyTicket extends CommonDBTM
     {
         global $DB;
 
-        $iterator = $DB->request([
-            'SELECT'    => ['st.id'],
-            'FROM'      => self::getTable() . ' AS st',
-            'LEFT JOIN' => [
-                SurveySettings::getTable() . ' AS ss' => [
-                    'ON' => [
-                        'ss' => 'entities_id',
-                        'st' => 'entities_id',
+        $count    = 0;
+        $deadline = time() + self::CRON_MAX_SECONDS;
+
+        // Lotes de CRON_BATCH_SIZE com um único UPDATE cada (sem passar por
+        // `update()` linha a linha), até acabar ou estourar o tempo limite;
+        // o que sobrar fica pra próxima execução.
+        do {
+            $ids = [];
+            foreach ($DB->request([
+                'SELECT'    => ['st.id'],
+                'FROM'      => self::getTable() . ' AS st',
+                'LEFT JOIN' => [
+                    SurveySettings::getTable() . ' AS ss' => [
+                        'ON' => [
+                            'ss' => 'entities_id',
+                            'st' => 'entities_id',
+                        ],
                     ],
                 ],
-            ],
-            'WHERE' => [
-                'st.status' => self::STATUS_TO_ANSWER,
-                new \Glpi\DBAL\QueryExpression('COALESCE(ss.validity_days, 0) > 0'),
-                new \Glpi\DBAL\QueryExpression(
-                    'DATE_ADD(st.date_begin, INTERVAL COALESCE(ss.validity_days, 0) DAY) < NOW()'
-                ),
-            ],
-            // Lote por execução: a ação roda em modo interno (dentro de uma
-            // requisição de usuário); o restante fica para a próxima execução.
-            'ORDERBY' => ['st.date_begin ASC'],
-            'LIMIT'   => self::CRON_BATCH_SIZE,
-        ]);
-
-        $count = 0;
-        foreach ($iterator as $row) {
-            $survey = new self();
-            if ($survey->update(['id' => $row['id'], 'status' => self::STATUS_EXPIRED])) {
-                $count++;
+                'WHERE'   => self::getOverdueCriteria(),
+                'ORDER'   => ['st.date_begin ASC'],
+                'LIMIT'   => self::CRON_BATCH_SIZE,
+            ]) as $row) {
+                $ids[] = (int) $row['id'];
             }
-        }
+
+            if ($ids === []) {
+                break;
+            }
+
+            $DB->update(self::getTable(), ['status' => self::STATUS_EXPIRED], ['id' => $ids]);
+            $count += count($ids);
+        } while (count($ids) === self::CRON_BATCH_SIZE && time() < $deadline);
 
         if ($task !== null) {
             $task->addVolume($count);
@@ -667,7 +709,7 @@ class SurveyTicket extends CommonDBTM
             // (`cronSatisfacaoExpire()`) quanto o intervalo entre o
             // vencimento e a próxima execução do cron (até 1h de atraso),
             // calculado na hora a partir de date_begin/entities_id.
-            if ($status === self::STATUS_EXPIRED || ($status === self::STATUS_TO_ANSWER && self::isExpiredByValues($values))) {
+            if (self::isExpiredByValues($values)) {
                 return __('Expirada', 'satisfacao');
             }
 
@@ -727,8 +769,18 @@ class SurveyTicket extends CommonDBTM
      *
      * @return boolean
      */
-    private static function isExpiredByValues(array $values): bool
+    public static function isExpiredByValues(array $values): bool
     {
+        $status = (int) ($values['status'] ?? self::STATUS_TO_ANSWER);
+
+        if ($status === self::STATUS_ANSWERED) {
+            return false;
+        }
+
+        if ($status === self::STATUS_EXPIRED) {
+            return true;
+        }
+
         if (empty($values['date_begin']) || !isset($values['entities_id'])) {
             return false;
         }

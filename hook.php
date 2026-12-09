@@ -3,7 +3,29 @@
 use GlpiPlugin\Satisfacao\SurveyTicket;
 
 /**
- * Cria as tabelas do plugin na instalação.
+ * Indica se a tabela já tem um índice com o nome informado.
+ *
+ * @param string $table
+ * @param string $index
+ *
+ * @return boolean
+ */
+function plugin_satisfacao_index_exists(string $table, string $index): bool
+{
+    global $DB;
+
+    $result = $DB->doQuery(
+        sprintf("SHOW INDEX FROM `%s` WHERE Key_name = '%s'", $table, $index)
+    );
+
+    return $result !== false && $result->num_rows > 0;
+}
+
+/**
+ * Cria/atualiza as tabelas do plugin na instalação. Idempotente: serve
+ * tanto pra instalação nova quanto pra atualização de uma versão anterior
+ * (colunas e índices novos são adicionados via `Migration`). Falhas de SQL
+ * lançam exceção (GLPI 11), tratada pelo core.
  *
  * @return boolean
  */
@@ -11,14 +33,22 @@ function plugin_satisfacao_install()
 {
     global $DB;
 
-    $charset = 'utf8mb4';
-    $collate = 'utf8mb4_unicode_ci';
+    $migration = new Migration(PLUGIN_SATISFACAO_VERSION);
 
-    if (!$DB->tableExists('glpi_plugin_satisfacao_questions')) {
+    $charset = DBConnection::getDefaultCharset();
+    $collate = DBConnection::getDefaultCollation();
+    $sign    = DBConnection::getDefaultPrimaryKeySignOption();
+
+    $questions = 'glpi_plugin_satisfacao_questions';
+    $surveys   = 'glpi_plugin_satisfacao_surveytickets';
+    $answers   = 'glpi_plugin_satisfacao_answers';
+    $settings  = 'glpi_plugin_satisfacao_surveysettings';
+
+    if (!$DB->tableExists($questions)) {
         $DB->doQuery(
-            "CREATE TABLE `glpi_plugin_satisfacao_questions` (
-                `id` int unsigned NOT NULL AUTO_INCREMENT,
-                `entities_id` int unsigned NOT NULL DEFAULT 0,
+            "CREATE TABLE `{$questions}` (
+                `id` int {$sign} NOT NULL AUTO_INCREMENT,
+                `entities_id` int {$sign} NOT NULL DEFAULT 0,
                 `name` varchar(255) NOT NULL DEFAULT '',
                 `type` varchar(20) NOT NULL DEFAULT 'text',
                 `options` text DEFAULT NULL,
@@ -30,55 +60,71 @@ function plugin_satisfacao_install()
                 `date_mod` timestamp NULL DEFAULT NULL,
                 PRIMARY KEY (`id`),
                 KEY `entities_id` (`entities_id`),
-                KEY `is_active` (`is_active`)
-            ) ENGINE=InnoDB DEFAULT CHARSET={$charset} COLLATE={$collate};"
-        ) or die($DB->error());
-    } elseif (!$DB->fieldExists('glpi_plugin_satisfacao_questions', 'other_option_label')) {
-        // Instalação existente de antes da opção "outros, comente" — adiciona a coluna.
-        $DB->doQuery(
-            "ALTER TABLE `glpi_plugin_satisfacao_questions`
-                ADD COLUMN `other_option_label` varchar(255) DEFAULT NULL AFTER `options`;"
-        ) or die($DB->error());
+                KEY `is_active` (`is_active`),
+                KEY `entities_is_active` (`entities_id`, `is_active`)
+            ) ENGINE=InnoDB DEFAULT CHARSET={$charset} COLLATE={$collate} ROW_FORMAT=DYNAMIC;"
+        );
+    } else {
+        // Instalação existente de antes da opção "outros, comente".
+        if (!$DB->fieldExists($questions, 'other_option_label')) {
+            $migration->addField($questions, 'other_option_label', 'string', ['null' => true, 'after' => 'options']);
+        }
+        // Índice composto usado pelas buscas de perguntas ativas da entidade.
+        if (!plugin_satisfacao_index_exists($questions, 'entities_is_active')) {
+            $migration->addKey($questions, ['entities_id', 'is_active'], 'entities_is_active');
+        }
     }
 
-    if (!$DB->tableExists('glpi_plugin_satisfacao_surveytickets')) {
+    if (!$DB->tableExists($surveys)) {
         $DB->doQuery(
-            "CREATE TABLE `glpi_plugin_satisfacao_surveytickets` (
-                `id` int unsigned NOT NULL AUTO_INCREMENT,
-                `tickets_id` int unsigned NOT NULL,
-                `entities_id` int unsigned NOT NULL DEFAULT 0,
+            "CREATE TABLE `{$surveys}` (
+                `id` int {$sign} NOT NULL AUTO_INCREMENT,
+                `tickets_id` int {$sign} NOT NULL,
+                `entities_id` int {$sign} NOT NULL DEFAULT 0,
                 `date_begin` timestamp NULL DEFAULT NULL,
                 `date_answered` timestamp NULL DEFAULT NULL,
-                `users_id_answered` int unsigned NOT NULL DEFAULT 0,
+                `users_id_answered` int {$sign} NOT NULL DEFAULT 0,
                 `status` tinyint NOT NULL DEFAULT 1,
                 PRIMARY KEY (`id`),
                 UNIQUE KEY `tickets_id` (`tickets_id`),
                 KEY `entities_id` (`entities_id`),
                 KEY `status` (`status`),
                 KEY `users_id_answered` (`users_id_answered`)
-            ) ENGINE=InnoDB DEFAULT CHARSET={$charset} COLLATE={$collate};"
-        ) or die($DB->error());
+            ) ENGINE=InnoDB DEFAULT CHARSET={$charset} COLLATE={$collate} ROW_FORMAT=DYNAMIC;"
+        );
     }
 
-    if (!$DB->tableExists('glpi_plugin_satisfacao_answers')) {
+    if (!$DB->tableExists($answers)) {
         $DB->doQuery(
-            "CREATE TABLE `glpi_plugin_satisfacao_answers` (
-                `id` int unsigned NOT NULL AUTO_INCREMENT,
-                `plugin_satisfacao_tickets_id` int unsigned NOT NULL,
-                `plugin_satisfacao_questions_id` int unsigned NOT NULL,
+            "CREATE TABLE `{$answers}` (
+                `id` int {$sign} NOT NULL AUTO_INCREMENT,
+                `plugin_satisfacao_tickets_id` int {$sign} NOT NULL,
+                `plugin_satisfacao_questions_id` int {$sign} NOT NULL,
                 `answer` text DEFAULT NULL,
                 PRIMARY KEY (`id`),
-                KEY `plugin_satisfacao_tickets_id` (`plugin_satisfacao_tickets_id`),
+                UNIQUE KEY `survey_question` (`plugin_satisfacao_tickets_id`, `plugin_satisfacao_questions_id`),
                 KEY `plugin_satisfacao_questions_id` (`plugin_satisfacao_questions_id`)
-            ) ENGINE=InnoDB DEFAULT CHARSET={$charset} COLLATE={$collate};"
-        ) or die($DB->error());
+            ) ENGINE=InnoDB DEFAULT CHARSET={$charset} COLLATE={$collate} ROW_FORMAT=DYNAMIC;"
+        );
+    } elseif (!plugin_satisfacao_index_exists($answers, 'survey_question')) {
+        // Versões anteriores permitiam respostas duplicadas (reenvio após
+        // erro de validação, duplo clique). Mantém só a mais recente por
+        // (pesquisa, pergunta) antes de criar a chave única.
+        $DB->doQuery(
+            "DELETE a FROM `{$answers}` a
+                INNER JOIN `{$answers}` b
+                    ON a.plugin_satisfacao_tickets_id = b.plugin_satisfacao_tickets_id
+                   AND a.plugin_satisfacao_questions_id = b.plugin_satisfacao_questions_id
+                   AND a.id < b.id"
+        );
+        $migration->addKey($answers, ['plugin_satisfacao_tickets_id', 'plugin_satisfacao_questions_id'], 'survey_question', 'UNIQUE');
     }
 
-    if (!$DB->tableExists('glpi_plugin_satisfacao_surveysettings')) {
+    if (!$DB->tableExists($settings)) {
         $DB->doQuery(
-            "CREATE TABLE `glpi_plugin_satisfacao_surveysettings` (
-                `id` int unsigned NOT NULL AUTO_INCREMENT,
-                `entities_id` int unsigned NOT NULL DEFAULT 0,
+            "CREATE TABLE `{$settings}` (
+                `id` int {$sign} NOT NULL AUTO_INCREMENT,
+                `entities_id` int {$sign} NOT NULL DEFAULT 0,
                 `header_message` text DEFAULT NULL,
                 `thankyou_message` text DEFAULT NULL,
                 `excluded_requesttypes` text DEFAULT NULL,
@@ -91,31 +137,25 @@ function plugin_satisfacao_install()
                 `date_mod` timestamp NULL DEFAULT NULL,
                 PRIMARY KEY (`id`),
                 UNIQUE KEY `entities_id` (`entities_id`)
-            ) ENGINE=InnoDB DEFAULT CHARSET={$charset} COLLATE={$collate};"
-        ) or die($DB->error());
+            ) ENGINE=InnoDB DEFAULT CHARSET={$charset} COLLATE={$collate} ROW_FORMAT=DYNAMIC;"
+        );
     } else {
         // Instalação existente de antes dos critérios de exclusão de
-        // disparo (origem/categoria/solicitante/grupo/tipo de solução) — adiciona as
-        // colunas se ainda não existirem.
+        // disparo (origem/categoria/solicitante/grupo/tipo de solução).
         foreach (['excluded_requesttypes', 'excluded_categories', 'excluded_users', 'excluded_groups', 'excluded_solutiontypes'] as $column) {
-            if (!$DB->fieldExists('glpi_plugin_satisfacao_surveysettings', $column)) {
-                $DB->doQuery(
-                    "ALTER TABLE `glpi_plugin_satisfacao_surveysettings`
-                        ADD COLUMN `{$column}` text DEFAULT NULL;"
-                ) or die($DB->error());
+            if (!$DB->fieldExists($settings, $column)) {
+                $migration->addField($settings, $column, 'text', ['null' => true]);
             }
         }
 
-        // Instalação existente de antes do prazo de validade da pesquisa —
-        // adiciona a coluna (0 = sem expiração, mantém o comportamento
-        // anterior).
-        if (!$DB->fieldExists('glpi_plugin_satisfacao_surveysettings', 'validity_days')) {
-            $DB->doQuery(
-                "ALTER TABLE `glpi_plugin_satisfacao_surveysettings`
-                    ADD COLUMN `validity_days` int unsigned NOT NULL DEFAULT 0;"
-            ) or die($DB->error());
+        // Instalação existente de antes do prazo de validade da pesquisa
+        // (0 = sem expiração, mantém o comportamento anterior).
+        if (!$DB->fieldExists($settings, 'validity_days')) {
+            $migration->addField($settings, 'validity_days', 'integer', ['value' => 0]);
         }
     }
+
+    $migration->executeMigration();
 
     plugin_satisfacao_install_notification();
     plugin_satisfacao_install_view();
@@ -165,6 +205,12 @@ function plugin_satisfacao_install_view(): void
 {
     global $DB;
 
+    $to_answer = SurveyTicket::STATUS_TO_ANSWER;
+    $answered  = SurveyTicket::STATUS_ANSWERED;
+    $expired   = SurveyTicket::STATUS_EXPIRED;
+    // Regra única de "pendente e vencida" (mesma do cron e dos indicadores).
+    $overdue   = SurveyTicket::getOverdueSql('st', 'ss');
+
     $DB->doQuery(
         "CREATE OR REPLACE VIEW `glpi_plugin_satisfacao_vw_answers` AS
         SELECT
@@ -177,12 +223,10 @@ function plugin_satisfacao_install_view(): void
             st.date_answered         AS survey_answered_date,
             st.status                AS survey_status,
             (CASE
-                WHEN st.status = 3 THEN 'Expirada'
-                WHEN st.status = 1 AND COALESCE(ss.validity_days, 0) > 0
-                     AND DATE_ADD(st.date_begin, INTERVAL COALESCE(ss.validity_days, 0) DAY) < NOW()
-                    THEN 'Expirada'
-                WHEN st.status = 1 THEN 'Aguardando resposta'
-                WHEN st.status = 2 THEN 'Respondida'
+                WHEN st.status = {$expired} THEN 'Expirada'
+                WHEN {$overdue} THEN 'Expirada'
+                WHEN st.status = {$to_answer} THEN 'Aguardando resposta'
+                WHEN st.status = {$answered} THEN 'Respondida'
                 ELSE NULL
             END)                     AS survey_status_label,
             COALESCE(ss.validity_days, 0) AS survey_validity_days,
@@ -192,10 +236,8 @@ function plugin_satisfacao_install_view(): void
                 ELSE NULL
             END)                     AS survey_expires_at,
             (CASE
-                WHEN st.status = 3 THEN 1
-                WHEN st.status = 1 AND COALESCE(ss.validity_days, 0) > 0
-                     AND DATE_ADD(st.date_begin, INTERVAL COALESCE(ss.validity_days, 0) DAY) < NOW()
-                    THEN 1
+                WHEN st.status = {$expired} THEN 1
+                WHEN {$overdue} THEN 1
                 ELSE 0
             END)                     AS survey_is_expired,
             st.users_id_answered     AS answered_by_users_id,
@@ -223,7 +265,7 @@ function plugin_satisfacao_install_view(): void
         LEFT JOIN `glpi_entities` e ON e.id = st.entities_id
         LEFT JOIN `glpi_users` ua ON ua.id = st.users_id_answered
         LEFT JOIN `glpi_plugin_satisfacao_surveysettings` ss ON ss.entities_id = st.entities_id;"
-    ) or die($DB->error());
+    );
 }
 
 /**
@@ -245,6 +287,33 @@ function plugin_satisfacao_uninstall()
     ] as $table) {
         $DB->doQuery("DROP TABLE IF EXISTS `{$table}`");
     }
+
+    // Resíduos do core ligados aos itemtypes do plugin: colunas
+    // escolhidas nas listagens, histórico e buscas salvas.
+    $itemtypes = [
+        \GlpiPlugin\Satisfacao\Question::class,
+        \GlpiPlugin\Satisfacao\SurveySettings::class,
+        \GlpiPlugin\Satisfacao\SurveyTicket::class,
+        \GlpiPlugin\Satisfacao\Answer::class,
+    ];
+
+    $DB->delete('glpi_displaypreferences', ['itemtype' => $itemtypes]);
+    $DB->delete('glpi_logs', ['itemtype' => $itemtypes]);
+
+    $savedsearch_ids = [];
+    foreach ($DB->request(['SELECT' => ['id'], 'FROM' => 'glpi_savedsearches', 'WHERE' => ['itemtype' => $itemtypes]]) as $row) {
+        $savedsearch_ids[] = (int) $row['id'];
+    }
+    if ($savedsearch_ids !== []) {
+        foreach (['glpi_savedsearches_users', 'glpi_savedsearches_alerts'] as $table) {
+            if ($DB->tableExists($table)) {
+                $DB->delete($table, ['savedsearches_id' => $savedsearch_ids]);
+            }
+        }
+        $DB->delete('glpi_savedsearches', ['id' => $savedsearch_ids]);
+    }
+
+    \CronTask::unregister('satisfacao');
 
     plugin_satisfacao_uninstall_notification();
 
@@ -292,7 +361,7 @@ function plugin_satisfacao_install_notification(): void
     $templates_id = $template->add([
         'name'     => PLUGIN_SATISFACAO_NOTIFICATION_NAME,
         'itemtype' => 'Ticket',
-        'comment'  => 'Criado automaticamente pelo plugin Pesquisa de Satisfação.',
+        'comment'  => __('Criado automaticamente pelo plugin Pesquisa de Satisfação.', 'satisfacao'),
     ]);
     if (!$templates_id) {
         return;
@@ -321,7 +390,7 @@ function plugin_satisfacao_install_notification(): void
         'itemtype'     => 'Ticket',
         'event'        => 'satisfacao_survey',
         'is_active'    => 1,
-        'comment'      => 'Criado automaticamente pelo plugin Pesquisa de Satisfação.',
+        'comment'      => __('Criado automaticamente pelo plugin Pesquisa de Satisfação.', 'satisfacao'),
     ]);
     if (!$notifications_id) {
         return;

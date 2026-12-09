@@ -9,14 +9,14 @@ $question = new Question();
 
 if (isset($_POST['add'])) {
     $question->check(-1, CREATE, $_POST);
-    $newID = $question->add($_POST);
+    $newID = (int) $question->add($_POST);
     Html::redirect($question->getFormURL() . '?id=' . $newID);
 } elseif (isset($_POST['update'])) {
-    $question->check($_POST['id'], UPDATE);
+    $question->check((int) ($_POST['id'] ?? 0), UPDATE);
     $question->update($_POST);
-    Html::back();
+    Html::redirect($question->getFormURL() . '?id=' . (int) $_POST['id']);
 } elseif (isset($_POST['purge'])) {
-    $question->check($_POST['id'], PURGE);
+    $question->check((int) ($_POST['id'] ?? 0), PURGE);
     $question->delete($_POST, 1);
     Html::redirect(PLUGIN_SATISFACAO_WEBDIR . '/front/question.php');
 } else {

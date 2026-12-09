@@ -50,58 +50,93 @@ $questions = (new Question())->find([
     'is_active'   => 1,
 ]);
 
+// Fase 1: valida e normaliza TODAS as respostas antes de gravar qualquer
+// coisa — um erro numa pergunta não deixa respostas parciais no banco.
+$normalized = [];
 foreach ($questions as $question) {
-    $qid   = (int) $question['id'];
-    $field = 'answer_' . $qid;
+    $result = Answer::normalize($question, $_POST);
 
-    if ($question['is_mandatory']) {
-        if ($question['type'] === Question::TYPE_CHECKBOX) {
-            $missing = empty($_POST[$field]);
-        } else {
-            $missing = !isset($_POST[$field]) || trim((string) $_POST[$field]) === '';
-        }
-
-        if ($missing) {
-            Session::addMessageAfterRedirect(
-                sprintf(__('A pergunta "%s" é obrigatória.', 'satisfacao'), $question['name']),
-                false,
-                ERROR
-            );
-            Html::redirect($redirect_url);
-        }
+    if ($result['error'] === Answer::ERROR_MANDATORY) {
+        Session::addMessageAfterRedirect(
+            sprintf(__('A pergunta "%s" é obrigatória.', 'satisfacao'), $question['name']),
+            false,
+            ERROR
+        );
+        Html::redirect($redirect_url);
     }
 
-    $value       = $_POST[$field] ?? null;
-    $other_label = $question['other_option_label'] ?? null;
-    $has_other   = !empty($other_label);
-
-    if ($question['type'] === Question::TYPE_CHECKBOX) {
-        $selected = array_map('strval', (array) $value);
-        if ($has_other) {
-            $other_text = trim((string) ($_POST[$field . '_other'] ?? ''));
-            $value = json_encode(['selected' => $selected, 'other' => $other_text !== '' ? $other_text : null]);
-        } else {
-            $value = json_encode($selected);
-        }
-    } elseif ($question['type'] === Question::TYPE_DROPDOWN && $has_other) {
-        $other_text = trim((string) ($_POST[$field . '_other'] ?? ''));
-        $value = json_encode(['selected' => (string) $value, 'other' => $other_text !== '' ? $other_text : null]);
+    if ($result['error'] === Answer::ERROR_INVALID) {
+        Session::addMessageAfterRedirect(
+            sprintf(__('A resposta da pergunta "%s" é inválida.', 'satisfacao'), $question['name']),
+            false,
+            ERROR
+        );
+        Html::redirect($redirect_url);
     }
 
-    $answer = new Answer();
-    $answer->add([
-        'plugin_satisfacao_tickets_id'   => $survey->getID(),
-        'plugin_satisfacao_questions_id' => $qid,
-        'answer'                         => $value,
-    ]);
+    $normalized[(int) $question['id']] = $result['value'];
 }
 
-$survey->update([
-    'id'                => $survey->getID(),
-    'status'            => SurveyTicket::STATUS_ANSWERED,
-    'date_answered'     => date('Y-m-d H:i:s'),
-    'users_id_answered' => Session::getLoginUserID(),
-]);
+// Fase 2: grava tudo numa transação, relendo o status com lock de linha
+// pra que duplo clique/abas simultâneas não respondam duas vezes.
+global $DB;
 
-Session::addMessageAfterRedirect(__('Obrigado por responder a pesquisa!', 'satisfacao'));
+$already_answered = false;
+$saved            = false;
+
+$DB->beginTransaction();
+try {
+    $locked = $DB->doQuery(
+        'SELECT `status` FROM `' . SurveyTicket::getTable() . '` WHERE `id` = ' . (int) $survey->getID() . ' FOR UPDATE'
+    )->fetch_assoc();
+
+    if ((int) ($locked['status'] ?? 0) !== SurveyTicket::STATUS_TO_ANSWER) {
+        $already_answered = true;
+        $DB->rollBack();
+    } else {
+        $saved = true;
+
+        foreach ($normalized as $qid => $value) {
+            $answer = new Answer();
+            if (!$answer->add([
+                'plugin_satisfacao_tickets_id'   => $survey->getID(),
+                'plugin_satisfacao_questions_id' => $qid,
+                'answer'                         => $value,
+            ])) {
+                $saved = false;
+                break;
+            }
+        }
+
+        if ($saved) {
+            $saved = (bool) $survey->update([
+                'id'                => $survey->getID(),
+                'status'            => SurveyTicket::STATUS_ANSWERED,
+                'date_answered'     => date('Y-m-d H:i:s'),
+                'users_id_answered' => Session::getLoginUserID(),
+            ]);
+        }
+
+        if ($saved) {
+            $DB->commit();
+        } else {
+            $DB->rollBack();
+        }
+    }
+} catch (\Throwable $e) {
+    $DB->rollBack();
+    throw $e;
+}
+
+if ($already_answered) {
+    Session::addMessageAfterRedirect(__('Esta pesquisa já foi respondida.', 'satisfacao'), false, ERROR);
+} elseif (!$saved) {
+    Session::addMessageAfterRedirect(
+        __('Não foi possível salvar a resposta. Tente novamente.', 'satisfacao'),
+        false,
+        ERROR
+    );
+} else {
+    Session::addMessageAfterRedirect(__('Obrigado por responder a pesquisa!', 'satisfacao'));
+}
 Html::redirect($redirect_url);
