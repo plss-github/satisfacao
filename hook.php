@@ -10,8 +10,7 @@ use GlpiPlugin\Satisfacao\SurveyTicket;
  *
  * @return boolean
  */
-function plugin_satisfacao_index_exists(string $table, string $index): bool
-{
+function plugin_satisfacao_index_exists(string $table, string $index): bool {
     global $DB;
 
     $result = $DB->doQuery(
@@ -29,8 +28,7 @@ function plugin_satisfacao_index_exists(string $table, string $index): bool
  *
  * @return boolean
  */
-function plugin_satisfacao_install()
-{
+function plugin_satisfacao_install() {
     global $DB;
 
     $migration = new Migration(PLUGIN_SATISFACAO_VERSION);
@@ -44,9 +42,9 @@ function plugin_satisfacao_install()
     $answers   = 'glpi_plugin_satisfacao_answers';
     $settings  = 'glpi_plugin_satisfacao_surveysettings';
 
-    if (!$DB->tableExists($questions)) {
-        $DB->doQuery(
-            "CREATE TABLE `{$questions}` (
+   if (!$DB->tableExists($questions)) {
+       $DB->doQuery(
+           "CREATE TABLE `{$questions}` (
                 `id` int {$sign} NOT NULL AUTO_INCREMENT,
                 `entities_id` int {$sign} NOT NULL DEFAULT 0,
                 `name` varchar(255) NOT NULL DEFAULT '',
@@ -63,21 +61,21 @@ function plugin_satisfacao_install()
                 KEY `is_active` (`is_active`),
                 KEY `entities_is_active` (`entities_id`, `is_active`)
             ) ENGINE=InnoDB DEFAULT CHARSET={$charset} COLLATE={$collate} ROW_FORMAT=DYNAMIC;"
-        );
-    } else {
-        // Instalação existente de antes da opção "outros, comente".
-        if (!$DB->fieldExists($questions, 'other_option_label')) {
-            $migration->addField($questions, 'other_option_label', 'string', ['null' => true, 'after' => 'options']);
-        }
-        // Índice composto usado pelas buscas de perguntas ativas da entidade.
-        if (!plugin_satisfacao_index_exists($questions, 'entities_is_active')) {
-            $migration->addKey($questions, ['entities_id', 'is_active'], 'entities_is_active');
-        }
-    }
+       );
+   } else {
+       // Instalação existente de antes da opção "outros, comente".
+      if (!$DB->fieldExists($questions, 'other_option_label')) {
+          $migration->addField($questions, 'other_option_label', 'string', ['null' => true, 'after' => 'options']);
+      }
+       // Índice composto usado pelas buscas de perguntas ativas da entidade.
+      if (!plugin_satisfacao_index_exists($questions, 'entities_is_active')) {
+          $migration->addKey($questions, ['entities_id', 'is_active'], 'entities_is_active');
+      }
+   }
 
-    if (!$DB->tableExists($surveys)) {
-        $DB->doQuery(
-            "CREATE TABLE `{$surveys}` (
+   if (!$DB->tableExists($surveys)) {
+       $DB->doQuery(
+           "CREATE TABLE `{$surveys}` (
                 `id` int {$sign} NOT NULL AUTO_INCREMENT,
                 `tickets_id` int {$sign} NOT NULL,
                 `entities_id` int {$sign} NOT NULL DEFAULT 0,
@@ -91,12 +89,12 @@ function plugin_satisfacao_install()
                 KEY `status` (`status`),
                 KEY `users_id_answered` (`users_id_answered`)
             ) ENGINE=InnoDB DEFAULT CHARSET={$charset} COLLATE={$collate} ROW_FORMAT=DYNAMIC;"
-        );
-    }
+       );
+   }
 
-    if (!$DB->tableExists($answers)) {
-        $DB->doQuery(
-            "CREATE TABLE `{$answers}` (
+   if (!$DB->tableExists($answers)) {
+       $DB->doQuery(
+           "CREATE TABLE `{$answers}` (
                 `id` int {$sign} NOT NULL AUTO_INCREMENT,
                 `plugin_satisfacao_tickets_id` int {$sign} NOT NULL,
                 `plugin_satisfacao_questions_id` int {$sign} NOT NULL,
@@ -105,24 +103,24 @@ function plugin_satisfacao_install()
                 UNIQUE KEY `survey_question` (`plugin_satisfacao_tickets_id`, `plugin_satisfacao_questions_id`),
                 KEY `plugin_satisfacao_questions_id` (`plugin_satisfacao_questions_id`)
             ) ENGINE=InnoDB DEFAULT CHARSET={$charset} COLLATE={$collate} ROW_FORMAT=DYNAMIC;"
-        );
-    } elseif (!plugin_satisfacao_index_exists($answers, 'survey_question')) {
-        // Versões anteriores permitiam respostas duplicadas (reenvio após
-        // erro de validação, duplo clique). Mantém só a mais recente por
-        // (pesquisa, pergunta) antes de criar a chave única.
-        $DB->doQuery(
-            "DELETE a FROM `{$answers}` a
+       );
+   } else if (!plugin_satisfacao_index_exists($answers, 'survey_question')) {
+       // Versões anteriores permitiam respostas duplicadas (reenvio após
+       // erro de validação, duplo clique). Mantém só a mais recente por
+       // (pesquisa, pergunta) antes de criar a chave única.
+       $DB->doQuery(
+           "DELETE a FROM `{$answers}` a
                 INNER JOIN `{$answers}` b
                     ON a.plugin_satisfacao_tickets_id = b.plugin_satisfacao_tickets_id
                    AND a.plugin_satisfacao_questions_id = b.plugin_satisfacao_questions_id
                    AND a.id < b.id"
-        );
-        $migration->addKey($answers, ['plugin_satisfacao_tickets_id', 'plugin_satisfacao_questions_id'], 'survey_question', 'UNIQUE');
-    }
+       );
+       $migration->addKey($answers, ['plugin_satisfacao_tickets_id', 'plugin_satisfacao_questions_id'], 'survey_question', 'UNIQUE');
+   }
 
-    if (!$DB->tableExists($settings)) {
-        $DB->doQuery(
-            "CREATE TABLE `{$settings}` (
+   if (!$DB->tableExists($settings)) {
+       $DB->doQuery(
+           "CREATE TABLE `{$settings}` (
                 `id` int {$sign} NOT NULL AUTO_INCREMENT,
                 `entities_id` int {$sign} NOT NULL DEFAULT 0,
                 `header_message` text DEFAULT NULL,
@@ -138,22 +136,22 @@ function plugin_satisfacao_install()
                 PRIMARY KEY (`id`),
                 UNIQUE KEY `entities_id` (`entities_id`)
             ) ENGINE=InnoDB DEFAULT CHARSET={$charset} COLLATE={$collate} ROW_FORMAT=DYNAMIC;"
-        );
-    } else {
-        // Instalação existente de antes dos critérios de exclusão de
-        // disparo (origem/categoria/solicitante/grupo/tipo de solução).
-        foreach (['excluded_requesttypes', 'excluded_categories', 'excluded_users', 'excluded_groups', 'excluded_solutiontypes'] as $column) {
-            if (!$DB->fieldExists($settings, $column)) {
-                $migration->addField($settings, $column, 'text', ['null' => true]);
-            }
-        }
+       );
+   } else {
+       // Instalação existente de antes dos critérios de exclusão de
+       // disparo (origem/categoria/solicitante/grupo/tipo de solução).
+      foreach (['excluded_requesttypes', 'excluded_categories', 'excluded_users', 'excluded_groups', 'excluded_solutiontypes'] as $column) {
+         if (!$DB->fieldExists($settings, $column)) {
+            $migration->addField($settings, $column, 'text', ['null' => true]);
+         }
+      }
 
-        // Instalação existente de antes do prazo de validade da pesquisa
-        // (0 = sem expiração, mantém o comportamento anterior).
-        if (!$DB->fieldExists($settings, 'validity_days')) {
-            $migration->addField($settings, 'validity_days', 'integer', ['value' => 0]);
-        }
-    }
+       // Instalação existente de antes do prazo de validade da pesquisa
+       // (0 = sem expiração, mantém o comportamento anterior).
+      if (!$DB->fieldExists($settings, 'validity_days')) {
+          $migration->addField($settings, 'validity_days', 'integer', ['value' => 0]);
+      }
+   }
 
     $migration->executeMigration();
 
@@ -178,8 +176,7 @@ function plugin_satisfacao_install()
  *
  * @return void
  */
-function plugin_satisfacao_install_crontask(): void
-{
+function plugin_satisfacao_install_crontask(): void {
     \CronTask::register(
         SurveyTicket::class,
         'satisfacaoexpire',
@@ -201,8 +198,7 @@ function plugin_satisfacao_install_crontask(): void
  *
  * @return void
  */
-function plugin_satisfacao_install_view(): void
-{
+function plugin_satisfacao_install_view(): void {
     global $DB;
 
     $to_answer = SurveyTicket::STATUS_TO_ANSWER;
@@ -273,20 +269,19 @@ function plugin_satisfacao_install_view(): void
  *
  * @return boolean
  */
-function plugin_satisfacao_uninstall()
-{
+function plugin_satisfacao_uninstall() {
     global $DB;
 
     $DB->doQuery('DROP VIEW IF EXISTS `glpi_plugin_satisfacao_vw_answers`');
 
-    foreach ([
+   foreach ([
         'glpi_plugin_satisfacao_answers',
         'glpi_plugin_satisfacao_surveytickets',
         'glpi_plugin_satisfacao_questions',
         'glpi_plugin_satisfacao_surveysettings',
     ] as $table) {
-        $DB->doQuery("DROP TABLE IF EXISTS `{$table}`");
-    }
+       $DB->doQuery("DROP TABLE IF EXISTS `{$table}`");
+   }
 
     // Resíduos do core ligados aos itemtypes do plugin: colunas
     // escolhidas nas listagens, histórico e buscas salvas.
@@ -305,11 +300,11 @@ function plugin_satisfacao_uninstall()
         $savedsearch_ids[] = (int) $row['id'];
     }
     if ($savedsearch_ids !== []) {
-        foreach (['glpi_savedsearches_users', 'glpi_savedsearches_alerts'] as $table) {
-            if ($DB->tableExists($table)) {
-                $DB->delete($table, ['savedsearches_id' => $savedsearch_ids]);
-            }
-        }
+       foreach (['glpi_savedsearches_users', 'glpi_savedsearches_alerts'] as $table) {
+          if ($DB->tableExists($table)) {
+              $DB->delete($table, ['savedsearches_id' => $savedsearch_ids]);
+          }
+       }
         $DB->delete('glpi_savedsearches', ['id' => $savedsearch_ids]);
     }
 
@@ -333,8 +328,7 @@ function plugin_satisfacao_uninstall()
  *
  * @return void
  */
-function plugin_satisfacao_install_notification(): void
-{
+function plugin_satisfacao_install_notification(): void {
     $existing = new \Notification();
     $criteria = [
         'itemtype' => 'Ticket',
@@ -347,13 +341,13 @@ function plugin_satisfacao_install_notification(): void
         // Já existe (instalação anterior) — só garante que o destinatário
         // "Solicitante" está configurado, caso essa instalação seja de
         // antes dessa correção (a notificação existia sem destinatário).
-        if (countElementsInTable('glpi_notificationtargets', ['notifications_id' => $existing->getID()]) === 0) {
-            (new \NotificationTarget())->add([
-                'items_id'         => \Notification::AUTHOR,
-                'type'             => \Notification::USER_TYPE,
-                'notifications_id' => $existing->getID(),
-            ]);
-        }
+       if (countElementsInTable('glpi_notificationtargets', ['notifications_id' => $existing->getID()]) === 0) {
+           (new \NotificationTarget())->add([
+               'items_id'         => \Notification::AUTHOR,
+               'type'             => \Notification::USER_TYPE,
+               'notifications_id' => $existing->getID(),
+           ]);
+       }
         return;
     }
 
@@ -363,9 +357,9 @@ function plugin_satisfacao_install_notification(): void
         'itemtype' => 'Ticket',
         'comment'  => __('Criado automaticamente pelo plugin Pesquisa de Satisfação.', 'satisfacao'),
     ]);
-    if (!$templates_id) {
-        return;
-    }
+   if (!$templates_id) {
+       return;
+   }
 
     $translation = new \NotificationTemplateTranslation();
     $translation->add([
@@ -392,9 +386,9 @@ function plugin_satisfacao_install_notification(): void
         'is_active'    => 1,
         'comment'      => __('Criado automaticamente pelo plugin Pesquisa de Satisfação.', 'satisfacao'),
     ]);
-    if (!$notifications_id) {
-        return;
-    }
+   if (!$notifications_id) {
+       return;
+   }
 
     $link = new \Notification_NotificationTemplate();
     $link->add([
@@ -421,8 +415,7 @@ function plugin_satisfacao_install_notification(): void
  *
  * @return void
  */
-function plugin_satisfacao_uninstall_notification(): void
-{
+function plugin_satisfacao_uninstall_notification(): void {
     $notification = new \Notification();
     // Filtra também por 'name': se o admin criou outra notificação pro
     // mesmo evento (ex: uma cópia apontando pro admin), ela não deve ser
@@ -437,27 +430,27 @@ function plugin_satisfacao_uninstall_notification(): void
         $templates_id = null;
 
         $link = new \Notification_NotificationTemplate();
-        foreach ($link->find(['notifications_id' => $row['id']]) as $link_row) {
-            $templates_id = (int) $link_row['notificationtemplates_id'];
-            $link->delete(['id' => $link_row['id']], true);
-        }
+       foreach ($link->find(['notifications_id' => $row['id']]) as $link_row) {
+           $templates_id = (int) $link_row['notificationtemplates_id'];
+           $link->delete(['id' => $link_row['id']], true);
+       }
 
         $target = new \NotificationTarget();
-        foreach ($target->find(['notifications_id' => $row['id']]) as $target_row) {
-            $target->delete(['id' => $target_row['id']], true);
-        }
+       foreach ($target->find(['notifications_id' => $row['id']]) as $target_row) {
+           $target->delete(['id' => $target_row['id']], true);
+       }
 
         $notification->delete(['id' => $row['id']], true);
 
-        if ($templates_id) {
-            $translation = new \NotificationTemplateTranslation();
-            foreach ($translation->find(['notificationtemplates_id' => $templates_id]) as $translation_row) {
-                $translation->delete(['id' => $translation_row['id']], true);
-            }
+       if ($templates_id) {
+           $translation = new \NotificationTemplateTranslation();
+          foreach ($translation->find(['notificationtemplates_id' => $templates_id]) as $translation_row) {
+              $translation->delete(['id' => $translation_row['id']], true);
+          }
 
-            $template = new \NotificationTemplate();
-            $template->delete(['id' => $templates_id], true);
-        }
+           $template = new \NotificationTemplate();
+           $template->delete(['id' => $templates_id], true);
+       }
     }
 }
 
@@ -469,19 +462,18 @@ function plugin_satisfacao_uninstall_notification(): void
  *
  * @return void
  */
-function plugin_satisfacao_ticket_update(\Ticket $item)
-{
-    if (!array_key_exists('status', $item->oldvalues ?? [])) {
-        return;
-    }
+function plugin_satisfacao_ticket_update(\Ticket $item) {
+   if (!array_key_exists('status', $item->oldvalues ?? [])) {
+       return;
+   }
 
-    if ((int) $item->fields['status'] !== \Ticket::CLOSED) {
-        return;
-    }
+   if ((int) $item->fields['status'] !== \Ticket::CLOSED) {
+       return;
+   }
 
-    if ((int) $item->oldvalues['status'] === \Ticket::CLOSED) {
-        return;
-    }
+   if ((int) $item->oldvalues['status'] === \Ticket::CLOSED) {
+       return;
+   }
 
     SurveyTicket::createForTicket($item);
 }
@@ -495,17 +487,16 @@ function plugin_satisfacao_ticket_update(\Ticket $item)
  *
  * @return void
  */
-function plugin_satisfacao_timeline_items(array $params): void
-{
+function plugin_satisfacao_timeline_items(array $params): void {
     $item = $params['item'];
-    if (!($item instanceof \Ticket)) {
-        return;
-    }
+   if (!($item instanceof \Ticket)) {
+       return;
+   }
 
     $survey = SurveyTicket::getForTicket((int) $item->getID());
-    if ($survey === null) {
-        return;
-    }
+   if ($survey === null) {
+       return;
+   }
 
     $answered_by = (int) ($survey->fields['users_id_answered'] ?? 0);
 

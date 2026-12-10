@@ -13,15 +13,13 @@ use CommonGLPI;
  */
 class Menu extends CommonGLPI
 {
-    public static function getMenuName()
-    {
-        return __('Pesquisa de Satisfação', 'satisfacao');
-    }
+   public static function getMenuName() {
+       return __('Pesquisa de Satisfação', 'satisfacao');
+   }
 
-    public static function getIcon()
-    {
-        return 'ti ti-star';
-    }
+   public static function getIcon() {
+       return 'ti ti-star';
+   }
 
     /**
      * Estrutura do menu: entrada principal (Perguntas) + submenu com
@@ -29,36 +27,35 @@ class Menu extends CommonGLPI
      *
      * @return array
      */
-    public static function getMenuContent()
-    {
-        $question_url = PLUGIN_SATISFACAO_WEBDIR . '/front/question.php';
+   public static function getMenuContent() {
+       $question_url = PLUGIN_SATISFACAO_WEBDIR . '/front/question.php';
 
-        return [
-            'title' => self::getMenuName(),
-            'page'  => $question_url,
-            'icon'  => self::getIcon(),
-            'options' => [
-                'question' => [
-                    'title' => Question::getTypeName(2),
-                    'page'  => $question_url,
-                    'icon'  => self::getIcon(),
-                    'links' => [
-                        'add' => Question::getFormURL(false),
-                    ],
-                ],
-                'settings' => [
-                    'title' => SurveySettings::getTypeName(2),
-                    'page'  => PLUGIN_SATISFACAO_WEBDIR . '/front/settings.php',
-                    'icon'  => 'ti ti-message-2',
-                ],
-                'result' => [
-                    'title' => __('Resultados', 'satisfacao'),
-                    'page'  => PLUGIN_SATISFACAO_WEBDIR . '/front/result.php',
-                    'icon'  => 'ti ti-report-analytics',
-                ],
-            ],
-        ];
-    }
+       return [
+           'title' => self::getMenuName(),
+           'page'  => $question_url,
+           'icon'  => self::getIcon(),
+           'options' => [
+               'question' => [
+                   'title' => Question::getTypeName(2),
+                   'page'  => $question_url,
+                   'icon'  => self::getIcon(),
+                   'links' => [
+                       'add' => Question::getFormURL(false),
+                   ],
+               ],
+               'settings' => [
+                   'title' => SurveySettings::getTypeName(2),
+                   'page'  => PLUGIN_SATISFACAO_WEBDIR . '/front/settings.php',
+                   'icon'  => 'ti ti-message-2',
+               ],
+               'result' => [
+                   'title' => __('Resultados', 'satisfacao'),
+                   'page'  => PLUGIN_SATISFACAO_WEBDIR . '/front/result.php',
+                   'icon'  => 'ti ti-report-analytics',
+               ],
+           ],
+       ];
+   }
 
     /**
      * Sub-navegação (abas Perguntas/Mensagens/Resultados) exibida no topo
@@ -70,37 +67,36 @@ class Menu extends CommonGLPI
      *
      * @return void
      */
-    public static function renderSubNav(string $active): void
-    {
-        $tabs = [
-            'question' => [
-                'label' => Question::getTypeName(2),
-                'url'   => PLUGIN_SATISFACAO_WEBDIR . '/front/question.php',
-                'icon'  => self::getIcon(),
-            ],
-            'settings' => [
-                'label' => SurveySettings::getTypeName(2),
-                'url'   => PLUGIN_SATISFACAO_WEBDIR . '/front/settings.php',
-                'icon'  => 'ti ti-message-2',
-            ],
-            'result' => [
-                'label' => __('Resultados', 'satisfacao'),
-                'url'   => PLUGIN_SATISFACAO_WEBDIR . '/front/result.php',
-                'icon'  => 'ti ti-report-analytics',
-            ],
-        ];
+   public static function renderSubNav(string $active): void {
+       $tabs = [
+           'question' => [
+               'label' => Question::getTypeName(2),
+               'url'   => PLUGIN_SATISFACAO_WEBDIR . '/front/question.php',
+               'icon'  => self::getIcon(),
+           ],
+           'settings' => [
+               'label' => SurveySettings::getTypeName(2),
+               'url'   => PLUGIN_SATISFACAO_WEBDIR . '/front/settings.php',
+               'icon'  => 'ti ti-message-2',
+           ],
+           'result' => [
+               'label' => __('Resultados', 'satisfacao'),
+               'url'   => PLUGIN_SATISFACAO_WEBDIR . '/front/result.php',
+               'icon'  => 'ti ti-report-analytics',
+           ],
+       ];
 
-        echo '<ul class="nav nav-tabs mb-3">';
-        foreach ($tabs as $key => $tab) {
-            $active_class = ($key === $active) ? ' active' : '';
-            echo '<li class="nav-item">';
-            echo '<a class="nav-link' . $active_class . '" href="' . $tab['url'] . '">';
-            echo '<i class="' . $tab['icon'] . ' me-1"></i>' . htmlescape($tab['label']);
-            echo '</a>';
-            echo '</li>';
-        }
-        echo '</ul>';
-    }
+       echo '<ul class="nav nav-tabs mb-3">';
+       foreach ($tabs as $key => $tab) {
+           $active_class = ($key === $active) ? ' active' : '';
+           echo '<li class="nav-item">';
+           echo '<a class="nav-link' . $active_class . '" href="' . $tab['url'] . '">';
+           echo '<i class="' . $tab['icon'] . ' me-1"></i>' . htmlescape($tab['label']);
+           echo '</a>';
+           echo '</li>';
+       }
+       echo '</ul>';
+   }
 
     /**
      * Ícone "?" com tooltip (padrão GLPI:
@@ -111,9 +107,8 @@ class Menu extends CommonGLPI
      *
      * @return string
      */
-    public static function helpIcon(string $text): string
-    {
-        return "<span class='form-help' style='margin-left:3px' data-bs-toggle='tooltip' data-bs-placement='top' data-bs-html='true' data-bs-title='"
-            . htmlescape($text) . "'>?</span>";
-    }
+   public static function helpIcon(string $text): string {
+       return "<span class='form-help' style='margin-left:3px' data-bs-toggle='tooltip' data-bs-placement='top' data-bs-html='true' data-bs-title='"
+           . htmlescape($text) . "'>?</span>";
+   }
 }

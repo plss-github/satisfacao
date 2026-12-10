@@ -56,23 +56,23 @@ $normalized = [];
 foreach ($questions as $question) {
     $result = Answer::normalize($question, $_POST);
 
-    if ($result['error'] === Answer::ERROR_MANDATORY) {
-        Session::addMessageAfterRedirect(
-            sprintf(__('A pergunta "%s" é obrigatória.', 'satisfacao'), $question['name']),
-            false,
-            ERROR
-        );
-        Html::redirect($redirect_url);
-    }
+   if ($result['error'] === Answer::ERROR_MANDATORY) {
+       Session::addMessageAfterRedirect(
+           sprintf(__('A pergunta "%s" é obrigatória.', 'satisfacao'), $question['name']),
+           false,
+           ERROR
+       );
+       Html::redirect($redirect_url);
+   }
 
-    if ($result['error'] === Answer::ERROR_INVALID) {
-        Session::addMessageAfterRedirect(
-            sprintf(__('A resposta da pergunta "%s" é inválida.', 'satisfacao'), $question['name']),
-            false,
-            ERROR
-        );
-        Html::redirect($redirect_url);
-    }
+   if ($result['error'] === Answer::ERROR_INVALID) {
+       Session::addMessageAfterRedirect(
+           sprintf(__('A resposta da pergunta "%s" é inválida.', 'satisfacao'), $question['name']),
+           false,
+           ERROR
+       );
+       Html::redirect($redirect_url);
+   }
 
     $normalized[(int) $question['id']] = $result['value'];
 }
@@ -90,39 +90,39 @@ try {
         'SELECT `status` FROM `' . SurveyTicket::getTable() . '` WHERE `id` = ' . (int) $survey->getID() . ' FOR UPDATE'
     )->fetch_assoc();
 
-    if ((int) ($locked['status'] ?? 0) !== SurveyTicket::STATUS_TO_ANSWER) {
-        $already_answered = true;
-        $DB->rollBack();
-    } else {
-        $saved = true;
+   if ((int) ($locked['status'] ?? 0) !== SurveyTicket::STATUS_TO_ANSWER) {
+       $already_answered = true;
+       $DB->rollBack();
+   } else {
+       $saved = true;
 
-        foreach ($normalized as $qid => $value) {
-            $answer = new Answer();
-            if (!$answer->add([
-                'plugin_satisfacao_tickets_id'   => $survey->getID(),
-                'plugin_satisfacao_questions_id' => $qid,
-                'answer'                         => $value,
-            ])) {
-                $saved = false;
-                break;
-            }
-        }
+      foreach ($normalized as $qid => $value) {
+          $answer = new Answer();
+         if (!$answer->add([
+              'plugin_satisfacao_tickets_id'   => $survey->getID(),
+              'plugin_satisfacao_questions_id' => $qid,
+              'answer'                         => $value,
+          ])) {
+            $saved = false;
+            break;
+         }
+      }
 
-        if ($saved) {
-            $saved = (bool) $survey->update([
-                'id'                => $survey->getID(),
-                'status'            => SurveyTicket::STATUS_ANSWERED,
-                'date_answered'     => date('Y-m-d H:i:s'),
-                'users_id_answered' => Session::getLoginUserID(),
-            ]);
-        }
+      if ($saved) {
+          $saved = (bool) $survey->update([
+              'id'                => $survey->getID(),
+              'status'            => SurveyTicket::STATUS_ANSWERED,
+              'date_answered'     => date('Y-m-d H:i:s'),
+              'users_id_answered' => Session::getLoginUserID(),
+          ]);
+      }
 
-        if ($saved) {
-            $DB->commit();
-        } else {
-            $DB->rollBack();
-        }
-    }
+      if ($saved) {
+          $DB->commit();
+      } else {
+          $DB->rollBack();
+      }
+   }
 } catch (\Throwable $e) {
     $DB->rollBack();
     throw $e;
@@ -130,7 +130,7 @@ try {
 
 if ($already_answered) {
     Session::addMessageAfterRedirect(__('Esta pesquisa já foi respondida.', 'satisfacao'), false, ERROR);
-} elseif (!$saved) {
+} else if (!$saved) {
     Session::addMessageAfterRedirect(
         __('Não foi possível salvar a resposta. Tente novamente.', 'satisfacao'),
         false,

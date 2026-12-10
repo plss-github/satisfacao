@@ -11,11 +11,11 @@ if (isset($_POST['add'])) {
     $question->check(-1, CREATE, $_POST);
     $newID = (int) $question->add($_POST);
     Html::redirect($question->getFormURL() . '?id=' . $newID);
-} elseif (isset($_POST['update'])) {
+} else if (isset($_POST['update'])) {
     $question->check((int) ($_POST['id'] ?? 0), UPDATE);
     $question->update($_POST);
     Html::redirect($question->getFormURL() . '?id=' . (int) $_POST['id']);
-} elseif (isset($_POST['purge'])) {
+} else if (isset($_POST['purge'])) {
     $question->check((int) ($_POST['id'] ?? 0), PURGE);
     $question->delete($_POST, 1);
     Html::redirect(PLUGIN_SATISFACAO_WEBDIR . '/front/question.php');

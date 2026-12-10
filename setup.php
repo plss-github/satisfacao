@@ -32,8 +32,7 @@ define('PLUGIN_SATISFACAO_NOTIFICATION_NAME', 'Pesquisa de satisfação disponí
  *
  * @return void
  */
-function plugin_init_satisfacao()
-{
+function plugin_init_satisfacao() {
     global $PLUGIN_HOOKS;
 
     // Dispara a criação da pesquisa quando um chamado é atualizado
@@ -88,8 +87,7 @@ function plugin_init_satisfacao()
  *
  * @return array
  */
-function plugin_version_satisfacao()
-{
+function plugin_version_satisfacao() {
     return [
         'name'         => 'Pesquisa de Satisfação',
         'version'      => PLUGIN_SATISFACAO_VERSION,
@@ -113,8 +111,7 @@ function plugin_version_satisfacao()
  *
  * @return boolean
  */
-function plugin_satisfacao_check_prerequisites()
-{
+function plugin_satisfacao_check_prerequisites() {
     return true;
 }
 
@@ -125,7 +122,6 @@ function plugin_satisfacao_check_prerequisites()
  *
  * @return boolean
  */
-function plugin_satisfacao_check_config($verbose = false)
-{
+function plugin_satisfacao_check_config($verbose = false) {
     return true;
 }
