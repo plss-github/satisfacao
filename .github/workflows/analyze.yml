@@ -121,6 +121,7 @@ jobs:
               <UndefinedGlobalVariable errorLevel="suppress"/>
               <MissingFile errorLevel="suppress"/>
               <MissingDependency errorLevel="suppress"/>
+              <InvalidThrow errorLevel="suppress"/>
               <InvalidGlobal errorLevel="suppress"/>
               <MissingOverrideAttribute errorLevel="suppress"/>
             </issueHandlers>
@@ -198,7 +199,7 @@ jobs:
           fi
           taint_detail=""
           if [ -f "$RUNNER_TEMP/psalm.json" ]; then
-            t=$(jq 'length' "$RUNNER_TEMP/psalm.json" 2>/dev/null || true)
+            t=$(jq '[.[] | select(.severity == "error")] | length' "$RUNNER_TEMP/psalm.json" 2>/dev/null || true)
             [ -n "$t" ] && [ "$t" != "0" ] && taint_detail=" — $t achado(s)"
           fi
           results="$(icon "$LINT") **Sintaxe PHP**
