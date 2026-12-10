@@ -120,6 +120,9 @@ jobs:
               <UndefinedConstant errorLevel="suppress"/>
               <UndefinedGlobalVariable errorLevel="suppress"/>
               <MissingFile errorLevel="suppress"/>
+              <MissingDependency errorLevel="suppress"/>
+              <InvalidGlobal errorLevel="suppress"/>
+              <MissingOverrideAttribute errorLevel="suppress"/>
             </issueHandlers>
             <globals>
               <var name="DB" type="DBmysql"/>

@@ -10,7 +10,7 @@
  * -------------------------------------------------------------------------
  */
 
-define('PLUGIN_SATISFACAO_VERSION', '1.5.0');
+define('PLUGIN_SATISFACAO_VERSION', '1.6.0');
 define('PLUGIN_SATISFACAO_MIN_GLPI', '11.0');
 define('PLUGIN_SATISFACAO_MAX_GLPI', '11.9.99');
 
